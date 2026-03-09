@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="siteTitleTag">הגמ"ר אפרת - מערכת שיבוץ</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <style>
+        :root { --green: #2ecc71; --red: #e74c3c; --yellow: #f1c40f; --dark: #2c3e50; --blue: #3498db; --light: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--light); margin: 0; padding: 10px; text-align: right; }
+        .card { width: 100%; max-width: 1200px; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin: auto; }
+        
+        .timer-row { background: #fff; border: 2px solid var(--red); color: var(--red); padding: 12px; border-radius: 12px; font-weight: bold; margin-bottom: 20px; text-align: center; font-size: 18px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab { flex: 1; padding: 15px; cursor: pointer; font-weight: bold; background: #eee; border-radius: 10px; text-align: center; }
+        .tab.active { background: var(--blue); color: white; }
+
+        .admin-grid-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .admin-box { background: #fff; border: 2px solid #ddd; padding: 20px; border-radius: 12px; cursor: pointer; text-align: center; font-weight: bold; }
+
+        .form-group { margin-bottom: 10px; }
+        label { display: block; font-weight: bold; margin-bottom: 3px; color: var(--dark); font-size: 14px; }
+        input, select, button, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box; text-align: right; cursor: pointer; }
+        
+        .grid { display: grid; grid-template-columns: 85px repeat(7, 1fr); gap: 4px; margin: 15px 0; }
+        .cell { border: 1px solid #ddd; padding: 4px; background: #fafafa; border-radius: 5px; min-height: 95px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; }
+        .header-cell { background: var(--dark); color: white; font-weight: bold; padding: 8px 0; text-align: center; cursor: default; }
+        .header-cell span { font-size: 9px; display: block; opacity: 0.8; }
+        
+        /* הבלטת פילטרים בשורה אחת */
+        .filter-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; flex-wrap: nowrap; }
+        .btn-filter { flex: 1; max-width: 200px; padding: 15px; border: 2px solid transparent; font-size: 16px !important; }
+        .active-filter { border: 4px solid #000 !important; transform: scale(1.05); box-shadow: 0 5px 15px rgba(0,0,0,0.3); font-weight: 900 !important; }
+
+        .selected-green { background: var(--green) !important; color: white; }
+        .selected-red { background: var(--red) !important; color: white; }
+        .selected-yellow { background: var(--yellow) !important; color: black; }
+        .locked-view { background: #e0e0e0 !important; pointer-events: none !important; opacity: 0.7; }
+
+        .badge { display: block; padding: 3px 5px; border-radius: 4px; margin: 1px 0; color: white; font-size: 10px; font-weight: bold; width: 95%; text-align: center; }
+        .soldier-row { background: #f1f1f1; border: 1px solid #ccc; padding: 12px; margin-bottom: 4px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .soldier-details { background: var(--admin-bg); border: 2px solid var(--dark); padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+
+        #updatedAnim { position: fixed; top: 15%; left: 50%; transform: translateX(-50%); background: var(--green); color: white; padding: 12px 30px; border-radius: 40px; font-weight: bold; display: none; z-index: 10000; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="updatedAnim">עודכן! ✨</div>
+
+<div class="card">
+    <h1 id="mainHeader">הגמ"ר אפרת</h1>
+    <div id="timerRow" class="timer-row">טוען...</div>
+
+    <div class="tabs">
+        <div class="tab active" id="tabS" onclick="showTab('soldier')">כניסת לוחם 🎖️</div>
+        <div class="tab" id="tabA" onclick="showTab('admin')">ניהול מנהל 🔒</div>
+    </div>
+
+    <div id="soldierView">
+        <div id="soldierLogin">
+            <div class="form-group"><label>בחר שם:</label>
+                <select id="sName" onchange="checkReg(this.value)">
+                    <option value="">-- בחר --</option>
+                    <script>
+                        const names = ["אבי", "יוני", "מנשה", "עידו", "יוסי", "יאיר ו", "יאיר ס", "רובין", "אהרון", "איתמר", "איתן", "אלי", "אלי מ", "אריאל", "ג'ון", "דוד", "דניאל", "יהודה ש", "יהודה ל", "מוטי", "מתן", "נחמן", "ניצן", "עדיאל", "ראובן", "יאיר ב", "יהודה י", "יוני ו"];
+                        names.sort().forEach(n => document.write(`<option value="${n}">${n}</option>`));
+                    </script>
+                </select>
+            </div>
+            <div id="regArea" class="hidden">
+                <div class="form-group"><label>מספר אישי:</label><input type="text" id="sMil"></div>
+                <div class="form-group"><label>טלפון:</label><input type="tel" id="sPhone"></div>
+                <div class="form-group"><label>איש קשר למקרה חירום:</label><input type="text" id="sEmerg"></div>
+                <div class="form-group"><label>כתובת מגורים:</label><input type="text" id="sCity"></div>
+            </div>
+            <div class="form-group"><label>סיסמה אישית:</label><input type="password" id="sCode"></div>
+            <button onclick="loginSoldier()" style="background:var(--blue); color:white">כניסה</button>
+        </div>
+
+        <div id="soldierDashboard" class="hidden">
+            <div style="background:#f0f7ff; padding:15px; border-radius:10px; margin-bottom:10px;">
+                <h3 id="helloS" style="margin:0"></h3>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-top:10px;">
+                    <div class="form-group"><label>טלפון</label><input type="tel" id="upPhone"></div>
+                    <div class="form-group"><label>איש קשר לחירום</label><input type="text" id="upEmerg"></div>
+                    <div class="form-group"><label>כתובת</label><input type="text" id="upCity"></div>
+                    <div class="form-group"><label>מספר אישי</label><input type="text" id="upMil"></div>
+                    <div class="form-group"><label>סיסמה</label><input type="password" id="upCode"></div>
+                </div>
+                <button onclick="updateProfile()" style="background:var(--blue); color:white; width:auto; padding:5px 20px;">שמור פרטים אישיים ✅</button>
+                <hr>
+                <div class="form-group"><label>הערות למפקד:</label>
+                    <textarea id="upNotes" rows="2" placeholder="כתוב כאן בקשות..."></textarea>
+                </div>
+                <button onclick="saveNoteOnly()" style="background:var(--dark); color:white; width:auto; padding:5px 20px;">שמור הערה בלבד 📝</button>
+            </div>
+            
+            <div class="form-group" style="max-width:300px;"><label>צפה בשבוע:</label><select id="soldierWeekSelector" onchange="changeWeek(this.value, false)"></select></div>
+
+            <div class="grid" id="sGrid"></div>
+            <button id="saveShiftsBtn" onclick="saveShifts()" style="background:var(--green); color:white">שמור שיבוץ שבועי ✅</button>
+            <button onclick="location.reload()" style="background:#666; color:white; margin-top:10px;">התנתקות לוחם 🚪</button>
+        </div>
+    </div>
+
+    <div id="adminView" class="hidden">
+        <div id="adminAuth">
+            <div class="form-group"><label>סיסמת מנהל:</label><input type="password" id="aPass"></div>
+            <button onclick="loginAdmin()" style="background:var(--dark); color:white">כניסה לניהול</button>
+        </div>
+
+        <div id="adminPanel" class="hidden">
+            <div class="admin-grid-menu">
+                <div class="admin-box" onclick="adminSub('users')">👥 ניהול לוחמים</div>
+                <div class="admin-box" onclick="adminSub('shifts')">📊 ניהול משמרות</div>
+                <div class="admin-box" onclick="adminSub('settings')">⚙️ הגדרות</div>
+                <div class="admin-box" onclick="hardReset()" style="color:var(--red)">⚠️ איפוס</div>
+            </div>
+
+            <div id="subUsers" class="admin-sub hidden">
+                <div id="userListArea"></div>
+            </div>
+
+            <div id="subShifts" class="admin-sub hidden">
+                <div class="form-group" style="max-width:400px; margin:auto; margin-bottom:15px;"><label>בחר שבוע:</label><select id="adminWeekSelector" onchange="changeWeek(this.value, true)"></select></div>
+                <div class="filter-row">
+                    <button id="btn-green" class="btn-filter" onclick="renderGraph('green')" style="background:var(--green); color:white">משמרות רצויות</button>
+                    <button id="btn-red" class="btn-filter" onclick="renderGraph('red')" style="background:var(--red); color:white">אילוצים</button>
+                    <button id="btn-yellow" class="btn-filter" onclick="renderGraph('yellow')" style="background:var(--yellow)">רענון</button>
+                    <button id="btn-stats" class="btn-filter" onclick="renderStats()" style="background:var(--dark); color:white">דו"ח עומס 📈</button>
+                </div>
+                <div id="statsArea" class="hidden" style="background:#eee; padding:15px; border-radius:10px; margin-bottom:15px;"></div>
+                <div class="grid" id="graphGrid"></div>
+                <div id="adminNotesArea" style="background:#fff0f0; border:2px solid var(--red); padding:15px; border-radius:12px; margin-top:20px;">
+                    <h4>📝 הערות לוחמים לשבוע זה:</h4>
+                    <div id="notesContainer"></div>
+                </div>
+            </div>
+
+            <div id="subSettings" class="admin-sub hidden">
+                <div class="form-group"><label>שם היחידה:</label><input type="text" id="siteTitleIn"></div>
+                <div class="form-group"><label>דדליין:</label><input type="datetime-local" id="deadIn"></div>
+                <button onclick="updateSettings()" style="background:var(--green); color:white">שמור הגדרות</button>
+            </div>
+
+            <div id="adminEditor" class="hidden" style="border:5px solid var(--blue); padding:15px; margin-top:20px; background:#fff;">
+                <h3 id="editTitle">עריכת שיבוץ</h3>
+                <div class="grid" id="adminGrid"></div>
+                <button class="btn-success" onclick="adminSaveEdit()">שמור שינויים ללוחם</button>
+                <button class="btn-danger" onclick="closeAdminEdit()">סגור</button>
+            </div>
+
+            <button onclick="location.reload()" style="background:#666; color:white; margin-top:20px;">התנתקות מנהל 🚪</button>
+        </div>
+    </div>
+</div>
+
+<div id="selectModal" class="hidden" style="position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; padding:25px; border-radius:15px; box-shadow:0 0 50px rgba(0,0,0,0.5); z-index:10001;">
+    <h3>מיקום:</h3>
+    <select id="locSelect"><option value="אפרת">אפרת קדמי צפוני</option><option value="יקב/עוז">יקב/עוז וגאון</option></select>
+    <button onclick="confirmLoc()" style="background:var(--green); color:white; margin-top:10px;">אשר</button>
+</div>
+
+<script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCwFk21RzVVs1cDKsBbofK_fj_J-3B2Nsg",
+      authDomain: "miluim-shifts.firebaseapp.com",
+      databaseURL: "https://miluim-shifts-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "miluim-shifts",
+      storageBucket: "miluim-shifts.firebasestorage.app",
+      messagingSenderId: "421443565368",
+      appId: "1:421443565368:web:b83da8a80fb56682df73cd"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let user = null, deadline = null, activeCell = null, currentWeek = "week1";
+    let myData = { green:[], red:[], yellow:[], locs:{}, notes:"" };
+    const days = ['א','ב','ג','ד','ה','ו','ש'], times = ['06:00','14:00','22:00'];
+
+    function toast(txt = "עודכן! ✨") { const t = document.getElementById('updatedAnim'); t.innerText = txt; t.style.display='block'; setTimeout(()=>t.style.display='none', 1500); }
+    function getColor(n) { let h=0; for(let i=0; i<n.length; i++) h=n.charCodeAt(i)+((h<<5)-h); return `hsl(${Math.abs(h)%360}, 65%, 40%)`; }
+    function getWeekRange(off) {
+        const s = new Date(); s.setDate(s.getDate() - s.getDay() + (off * 7));
+        const e = new Date(s); e.setDate(s.getDate() + 6);
+        return `${s.getDate()}.${s.getMonth()+1} - ${e.getDate()}.${e.getMonth()+1}`;
+    }
+
+    // אתחול בוררי שבועות
+    const opts = `<option value="week1">שבוע נוכחי (${getWeekRange(0)})</option><option value="week2">שבוע הבא (${getWeekRange(1)})</option>`;
+    document.getElementById('adminWeekSelector').innerHTML = opts;
+    document.getElementById('soldierWeekSelector').innerHTML = opts;
+
+    db.ref('admin').on('value', s => {
+        const v = s.val() || {};
+        if(v.title) document.getElementById('mainHeader').innerText = v.title;
+        if(v.deadline) { deadline = new Date(v.deadline); startTimer(); }
+    });
+
+    function startTimer() {
+        setInterval(() => {
+            const diff = deadline - new Date();
+            const d = document.getElementById('timerRow');
+            if(diff <= 0) d.innerText = "🔒 ההרשמה ננעלה";
+            else d.innerText = `⏳ זמן נותר: ${Math.floor(diff/3600000)}:${Math.floor((diff%3600000)/60000).toString().padStart(2,'0')}:${Math.floor((diff%60000)/1000).toString().padStart(2,'0')}`;
+        }, 1000);
+    }
+
+    function showTab(t) {
+        document.getElementById('soldierView').classList.toggle('hidden', t!=='soldier');
+        document.getElementById('adminView').classList.toggle('hidden', t!=='admin');
+    }
+
+    function checkReg(v) { if(v) db.ref('users/'+v).once('value', s => document.getElementById('regArea').classList.toggle('hidden', s.exists() && s.val().phone)); }
+
+    function loginSoldier() {
+        const n = document.getElementById('sName').value, c = document.getElementById('sCode').value;
+        db.ref('users/'+n).once('value', s => {
+            const d = s.val();
+            if(!d || !d.phone) {
+                const u = {code:c, mil:document.getElementById('sMil').value, phone:document.getElementById('sPhone').value, city:document.getElementById('sCity').value, emerg:document.getElementById('sEmerg').value};
+                db.ref('users/'+n).update(u).then(()=>startApp(n, u));
+            } else if(d.code===c) startApp(n, d); else alert("סיסמה שגויה");
+        });
+    }
+
+    function startApp(n, d) {
+        user = n; document.getElementById('soldierLogin').classList.add('hidden'); document.getElementById('soldierDashboard').classList.remove('hidden');
+        document.getElementById('helloS').innerText = "לוחם: " + n;
+        document.getElementById('upPhone').value = d.phone||''; document.getElementById('upEmerg').value = d.emerg||''; document.getElementById('upCity').value = d.city||''; document.getElementById('upMil').value = d.mil||'';
+        db.ref(`weeks/${currentWeek}/shifts/${n}`).on('value', s => { 
+            myData = s.val() || {green:[], red:[], yellow:[], locs:{}, notes:""}; 
+            renderGrid(user?'sGrid':'adminGrid', myData, false); 
+        });
+    }
+
+    function renderGrid(gid, data, isAdmin) {
+        const g = document.getElementById(gid); 
+        const weekOffset = (currentWeek === "week2" ? 1 : 0);
+        const start = new Date(); start.setDate(start.getDate() - start.getDay() + (weekOffset * 7));
+        g.innerHTML = '<div class="header-cell">שעה</div>' + days.map((d,i)=>{
+            const dt = new Date(start); dt.setDate(start.getDate() + i);
+            return `<div class="header-cell">${d}<span>${dt.getDate()}/${dt.getMonth()+1}</span></div>`;
+        }).join('');
+
+        const expired = deadline && new Date() > deadline && !isAdmin;
+        times.forEach(t => {
+            g.innerHTML += `<div class="header-cell">${t}</div>`;
+            days.forEach(d => {
+                const id = `${d}-${t}`; let cls = "cell", txt = "-";
+                if(data.green?.includes(id)) { cls += " selected-green"; txt = data.locs[id]; }
+                else if(data.red?.includes(id)) { cls += " selected-red"; txt = "X"; }
+                else if(data.yellow?.includes(id)) { cls += " selected-yellow"; txt = "רענון"; }
+                if(expired && currentWeek === "week1") cls += " locked-view";
+                g.innerHTML += `<div class="${cls}" onclick="cellClick('${id}','${gid}',${isAdmin})">${txt}</div>`;
+            });
+        });
+    }
+
+    function cellClick(id, gid, isAdmin) {
+        if(!isAdmin && deadline && new Date() > deadline && currentWeek === "week1") return;
+        if(myData.green?.includes(id)) { myData.green = myData.green.filter(i=>i!==id); delete myData.locs[id]; }
+        else if(myData.red?.includes(id)) myData.red = myData.red.filter(i=>i!==id);
+        else if(myData.yellow?.includes(id)) myData.yellow = myData.yellow.filter(i=>i!==id);
+        else {
+            if((myData.green?.length||0)<4) { activeCell=id; document.getElementById('selectModal').classList.remove('hidden'); return; }
+            else if((myData.red?.length||0)<3) { if(!myData.red)myData.red=[]; myData.red.push(id); }
+            else if((myData.yellow?.length||0)<2) { if(!myData.yellow)myData.yellow=[]; myData.yellow.push(id); }
+        }
+        renderGrid(gid, myData, isAdmin);
+    }
+
+    function confirmLoc() {
+        if(!myData.green) myData.green=[]; if(!myData.locs) myData.locs={};
+        myData.green.push(activeCell); myData.locs[activeCell] = document.getElementById('locSelect').value;
+        document.getElementById('selectModal').classList.add('hidden');
+        renderGrid(user?'sGrid':'adminGrid', myData, !user);
+    }
+
+    function saveShifts() { db.ref(`weeks/${currentWeek}/shifts/${user}`).set(myData).then(()=>toast()); }
+    function saveNoteOnly() { db.ref(`weeks/${currentWeek}/shifts/${user}/notes`).set(document.getElementById('upNotes').value).then(()=>toast("הערה נשמרה!")); }
+    function updateProfile() { db.ref('users/'+user).update({phone:document.getElementById('upPhone').value, emerg:document.getElementById('upEmerg').value, city:document.getElementById('upCity').value, mil:document.getElementById('upMil').value, code:document.getElementById('upCode').value||myData.code}).then(()=>toast("פרופיל עודכן!")); }
+
+    function loginAdmin() { db.ref('admin/pass').once('value', s => { if(document.getElementById('aPass').value === (s.val()||"1234")){ document.getElementById('adminAuth').classList.add('hidden'); document.getElementById('adminPanel').classList.remove('hidden'); adminSub('users'); } }); }
+
+    function adminSub(s) {
+        document.querySelectorAll('.admin-sub').forEach(el=>el.classList.add('hidden'));
+        document.getElementById('sub'+s.charAt(0).toUpperCase()+s.slice(1)).classList.remove('hidden');
+        if(s==='users') loadUsers();
+        if(s==='shifts') renderGraph('green');
+    }
+
+    function loadUsers() {
+        db.ref('users').once('value', s => {
+            const users = s.val(); let h = "";
+            for(let n in users) {
+                h += `<div class="soldier-row" onclick="toggleEdit('${n}')">${n}</div>
+                    <div id="edit_${n}" class="hidden soldier-details">
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="form-group"><label>מספר אישי</label><input id="mil_${n}" value="${users[n].mil||''}"></div>
+                            <div class="form-group"><label>טלפון</label><input id="p_${n}" value="${users[n].phone||''}"></div>
+                            <div class="form-group"><label>כתובת</label><input id="c_${n}" value="${users[n].city||''}"></div>
+                            <div class="form-group"><label>חירום</label><input id="em_${n}" value="${users[n].emerg||''}"></div>
+                            <div class="form-group"><label>סיסמה</label><input id="co_${n}" value="${users[n].code||''}"></div>
+                        </div>
+                        <button onclick="updateU('${n}')" style="background:var(--blue); color:white; margin-top:10px;">שמור ✅</button>
+                        <button onclick="openAdminEditor('${n}')" style="background:var(--green); color:white; margin-top:5px;">ערוך שיבוץ ✏️</button>
+                    </div>`;
+            }
+            document.getElementById('userListArea').innerHTML = h;
+        });
+    }
+
+    function toggleEdit(n) { document.querySelectorAll('.soldier-details').forEach(el=>el.classList.add('hidden')); document.getElementById('edit_'+n).classList.remove('hidden'); }
+
+    function openAdminEditor(n) {
+        editTarget = n; user = null;
+        document.getElementById('adminEditor').classList.remove('hidden');
+        db.ref(`weeks/${currentWeek}/shifts/${n}`).once('value', s => {
+            myData = s.val() || {green:[], red:[], yellow:[], locs:{}};
+            renderGrid('adminGrid', myData, true);
+        });
+    }
+
+    function adminSaveEdit() { db.ref(`weeks/${currentWeek}/shifts/${editTarget}`).set(myData).then(()=>{ toast(); document.getElementById('adminEditor').classList.add('hidden'); }); }
+    function closeAdminEdit() { document.getElementById('adminEditor').classList.add('hidden'); }
+
+    function renderGraph(type) {
+        document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active-filter'));
+        document.getElementById('btn-'+type).classList.add('active-filter');
+        document.getElementById('statsArea').classList.add('hidden');
+        db.ref(`weeks/${currentWeek}/shifts`).once('value', s => {
+            const all = s.val() || {}; const g = document.getElementById('graphGrid');
+            const nc = document.getElementById('notesContainer'); nc.innerHTML = "";
+            g.innerHTML = '<div class="header-cell">שעה</div>' + days.map(d=>`<div class="header-cell">יום ${d}</div>`).join('');
+            times.forEach(t => {
+                g.innerHTML += `<div class="header-cell">${t}</div>`;
+                days.forEach(d => {
+                    const id = `${d}-${t}`; let html = "";
+                    for(let name in all) {
+                        const sh = all[name]; const col = getColor(name);
+                        if(sh.notes && !nc.innerHTML.includes(name)) nc.innerHTML += `<div style="border-right:5px solid ${col}; padding:5px; margin:5px; background:#fff;"><b>${name}:</b> ${sh.notes}</div>`;
+                        if(type==='green' && sh.green?.includes(id)) html += `<span class="badge" style="background:${col}">${name} (${sh.locs[id]})</span>`;
+                        if(type==='red' && sh.red?.includes(id)) html += `<span class="badge" style="background:${col}">${name}</span>`;
+                        if(type==='yellow' && sh.yellow?.includes(id)) html += `<span class="badge" style="background:${col}">${name}</span>`;
+                    }
+                    g.innerHTML += `<div class="cell">${html}</div>`;
+                });
+            });
+        });
+    }
+
+    function renderStats() {
+        document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active-filter'));
+        document.getElementById('btn-stats').classList.add('active-filter');
+        db.ref(`weeks/${currentWeek}/shifts`).once('value', s => {
+            const all = s.val() || {}; let h = "<table border='1' width='100%' style='text-align:center; background:#fff;'><tr><th>שם</th><th>סה\"כ</th><th>לילות</th><th>שבת</th></tr>";
+            for(let name in all) {
+                const sh = all[name];
+                let total = (sh.green?.length||0), nights = sh.green?.filter(g=>g.includes('22:00')).length||0;
+                let shabbat = sh.green?.filter(g=>(g.includes('ו-14')||g.includes('ו-22')||g.includes('ש-06')||g.includes('ש-14'))).length||0;
+                h += `<tr><td>${name}</td><td>${total}</td><td>${nights}</td><td>${shabbat}</td></tr>`;
+            }
+            h += "</table>"; document.getElementById('statsArea').innerHTML = h; document.getElementById('statsArea').classList.remove('hidden');
+        });
+    }
+
+    function changeWeek(v, isAdmin) { currentWeek = v; if(isAdmin) renderGraph('green'); else { db.ref(`weeks/${v}/shifts/${user}`).once('value', s => { myData = s.val() || {green:[], red:[], yellow:[], locs:{}}; renderGrid('sGrid', myData, false); }); } }
+    function updateU(n) { db.ref('users/'+n).update({mil:document.getElementById('mil_'+n).value, phone:document.getElementById('p_'+n).value, emerg:document.getElementById('em_'+n).value, code:document.getElementById('co_'+n).value, city:document.getElementById('c_'+n).value}).then(()=>toast()); }
+    function updateSettings() { db.ref('admin/title').set(document.getElementById('siteTitleIn').value); db.ref('admin/deadline').set(document.getElementById('deadIn').value).then(()=>toast()); }
+    function hardReset() { if(confirm("איפוס כללי?")) db.ref(`weeks/${currentWeek}/shifts`).remove().then(()=>location.reload()); }
+</script>
+</body>
+</html>
